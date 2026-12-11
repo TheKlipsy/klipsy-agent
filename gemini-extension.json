@@ -1,0 +1,12 @@
+{
+  "name": "klipsy",
+  "version": "1.0.0",
+  "description": "Klipsy for Gemini CLI: schedule and publish social posts, read per-post analytics, reply to comments and edit your own video. Bundles the Klipsy skill and Klipsy's hosted MCP server.",
+  "contextFileName": "SKILL.md",
+  "mcpServers": {
+    "klipsy": {
+      "httpUrl": "https://theklipsy.com/mcp/klipsy",
+      "description": "Klipsy's hosted MCP server (streamable HTTP). Gemini CLI opens a browser to sign in to Klipsy on first use."
+    }
+  }
+}

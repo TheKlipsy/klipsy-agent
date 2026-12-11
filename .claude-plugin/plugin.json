@@ -1,0 +1,20 @@
+{
+  "name": "klipsy",
+  "version": "1.0.0",
+  "description": "Klipsy for AI agents: schedule and publish social posts, read per-post analytics, reply to comments and edit your own video through Klipsy's MCP server.",
+  "author": {
+    "name": "Klipsy",
+    "url": "https://theklipsy.com"
+  },
+  "homepage": "https://theklipsy.com/social-media-mcp-server",
+  "repository": "https://github.com/TheKlipsy/klipsy-agent",
+  "license": "MIT",
+  "skills": ["./skills/klipsy"],
+  "mcpServers": {
+    "klipsy": {
+      "type": "http",
+      "url": "https://theklipsy.com/mcp/klipsy"
+    }
+  },
+  "keywords": ["klipsy", "social-media", "scheduling", "analytics", "mcp", "ai-agent", "instagram", "tiktok", "youtube", "threads", "bluesky", "linkedin"]
+}

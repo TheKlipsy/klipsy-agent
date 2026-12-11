@@ -1,0 +1,13 @@
+{
+  "name": "klipsy",
+  "version": "1.0.0",
+  "description": "Klipsy for AI agents: schedule and publish social posts, read per-post analytics, reply to comments and edit your own video through Klipsy's MCP server.",
+  "author": {
+    "name": "Klipsy"
+  },
+  "homepage": "https://theklipsy.com",
+  "repository": "https://github.com/TheKlipsy/klipsy-agent",
+  "license": "MIT",
+  "keywords": ["klipsy", "social-media", "scheduling", "analytics", "mcp", "ai-agent"],
+  "skills": ["./skills/klipsy"]
+}

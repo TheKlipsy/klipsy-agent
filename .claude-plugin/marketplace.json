@@ -1,0 +1,19 @@
+{
+  "name": "klipsy",
+  "owner": {
+    "name": "Klipsy",
+    "url": "https://theklipsy.com"
+  },
+  "metadata": {
+    "description": "Klipsy plugin for AI agents: social media scheduling, publishing, analytics and video editing through Klipsy's MCP server.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "klipsy",
+      "description": "Schedule and publish social posts, read per-post analytics, reply to comments and edit your own video through Klipsy's MCP server.",
+      "source": "./",
+      "strict": false
+    }
+  ]
+}

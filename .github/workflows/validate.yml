@@ -1,0 +1,26 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JSON files parse
+        run: |
+          for f in $(git ls-files '*.json'); do
+            jq empty "$f" || { echo "Invalid JSON: $f"; exit 1; }
+          done
+
+      - name: Skill copy matches SKILL.md
+        run: diff -u SKILL.md skills/klipsy/SKILL.md
+
+      - name: Every manifest points at the Klipsy MCP server
+        run: |
+          for f in mcp.json .cursor-plugin/mcp.json .claude-plugin/plugin.json gemini-extension.json; do
+            grep -q 'https://theklipsy.com/mcp/klipsy' "$f" || { echo "Missing server URL: $f"; exit 1; }
+          done
