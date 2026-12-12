@@ -57,15 +57,15 @@
             },
             {
               "description": "Read the latest comments on a published post.",
-              "prompt": "Show me the newest comments on my latest Instagram post.",
+              "prompt": "Show me the newest comments on my latest Bluesky post.",
               "tools_triggered": "list_connected_accounts, list_posts, get_post_comments",
-              "expected_behavior": "Finds the latest published Instagram post and lists its newest comments with author and text. It does not reply or like anything unless the user asks and confirms."
+              "expected_behavior": "Finds the latest published Bluesky post and lists its newest comments with author and text. It does not reply or like anything unless the user asks and confirms."
             },
             {
               "description": "List drafts waiting for the user's approval.",
               "prompt": "What drafts are waiting for my approval?",
               "tools_triggered": "list_projects, get_pending_review_posts",
-              "expected_behavior": "Lists the drafts waiting for review with their text, accounts and planned time. It does not approve or discard any draft on its own."
+              "expected_behavior": "Lists the drafts waiting for review with their text, accounts and planned time, or says plainly that none are waiting. It does not approve or discard any draft on its own."
             }
           ],
           "negative": [
