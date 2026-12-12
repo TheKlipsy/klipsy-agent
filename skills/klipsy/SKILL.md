@@ -46,7 +46,7 @@ A date holds several posts; `schedule_post` with `post_id` changes an existing o
 ## How a channel is doing
 
 - Start any "how am I doing?" question with `get_project_performance` (30-day trend by platform, lifetime totals, best template).
-- `list_posts` and `compare_post_metrics` give the numbers; to explain *why* one post beat another, read the creative with `get_post_content` — the numbers alone don't explain it.
+- `list_posts` and `compare_post_metrics` give the numbers; `list_posts` takes `published_from`/`published_to` for a period and `sort` (`views`, `likes`, `comments`, `shares`) to rank it, so "best posts last week" is one call; to explain *why* one post beat another, read the creative with `get_post_content` — the numbers alone don't explain it.
 - `list_templates_performance` ranks templates; `search_templates` finds a template id by name.
 
 ## Review queue and failed posts

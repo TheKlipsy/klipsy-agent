@@ -47,7 +47,7 @@
               "description": "Find the best-performing posts of the past week.",
               "prompt": "Which of my posts got the most views last week, and on which platform?",
               "tools_triggered": "list_projects, list_posts",
-              "expected_behavior": "Lists the week's published posts ranked by views, naming each post's platform and its likes, comments and shares. Read-only; nothing is changed."
+              "expected_behavior": "Calls list_posts with the past week as published_from/published_to and sort views, then reports the top posts with each post's platform and its views, likes, comments and shares. Read-only; nothing is changed."
             },
             {
               "description": "Schedule a text post on the Content Calendar, with a preview first.",
