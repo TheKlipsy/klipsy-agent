@@ -10,7 +10,7 @@ Klipsy runs a creator's social media: content templates and automations, a Conte
 
 ## Hard rules
 
-1. **Confirm before anything goes live.** The `post_to_*` tools, `update_post`, `reply_to_comment`, `like_comment`, `approve_posts`, `retry_post_target` and `trigger_automation_run` act immediately. Show the user what will be sent and to which account, and wait for an explicit yes.
+1. **Confirm before anything goes live.** The `post_to_*` tools, `update_post`, `reply_to_comment`, `like_comment`, `approve_posts` and `retry_post_target` act immediately. Show the user what will be sent and to which account, and wait for an explicit yes.
 2. **Preview first.** `schedule_post` and `approve_posts`: call with `confirm: false`, show the user a mock-up of each post as it will appear on that platform, and only after an explicit yes call again with the same arguments and `confirm: true`.
 3. **Never repeat a publish that errored, timed out or answered `unconfirmed`.** The post may already be live. Check `get_post_target_detail` with the returned `post_target_id`, and tell the user what it says.
 4. **TikTok has no defaults.** Before a direct post, ask the user: who can see it (`privacy`), whether to allow comments, Duet and Stitch, and whether it promotes their own brand or a third party. Name the TikTok account it goes to and tell them that posting means they agree to TikTok's Music Usage Confirmation (and the Branded Content Policy when branded). Pass `music_usage_confirmed: true` (or `account_settings[].tiktok_music_confirmed` on `schedule_post`) only after they agreed, and pass each of `allow_comment`, `allow_duet`, `allow_stitch` (videos), `brand_organic` and `brand_content` as their own true or false: a direct post missing one is refused. `mode: "draft"` sends it to their TikTok drafts instead.
@@ -90,7 +90,7 @@ Editing works on a draft of footage the user uploaded; nothing published changes
 
 ## Project context
 
-`get_project_context` shows what Klipsy's automations write from: the notes, the compiled brief, documents and websites. `update_project_context` replaces the notes (confirm first, rule 7) or adds, reads or removes a website. A website read arrives later: check it with `get_project_context`, then save the notes to put it in the brief. Klipsy writes posts from templates in the app and in automations; `trigger_automation_run` runs a review-mode automation now and its drafts wait in the review queue.
+`get_project_context` shows what Klipsy's automations write from: the notes, the compiled brief, documents and websites. `update_project_context` replaces the notes (confirm first, rule 7) or adds, reads or removes a website. A website read arrives later: check it with `get_project_context`, then save the notes to put it in the brief. Klipsy writes posts from templates in the app and in automations, never over MCP. From here an automation can only be paused or resumed (`set_automation_status`); `list_automations_status` and `list_automation_runs` show how it is doing.
 
 ## Skills
 
