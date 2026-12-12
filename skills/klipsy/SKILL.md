@@ -90,6 +90,6 @@ Editing works on a draft of footage the user uploaded; nothing published changes
 
 The user may own Klipsy skills: step-by-step playbooks for a kind of job (a launch week, a content series, a repurposing routine).
 
-1. **Before a multi-step job, call `list_skills`.** If an `active` skill matches the job, load it with `use_skill` and follow its steps. A skill the user owns but switched off is turned on by them in Settings; one they don't own comes with a `url` to get it. Mention it, never push it.
+1. **Before a multi-step job, call `list_skills`.** If an `active` skill matches the job, load it with `use_skill` and follow its steps. A skill the user owns but switched off (`inactive_owned`) is turned on by them in Klipsy's Settings → MCP; mention it, never push it.
 2. **No match, no skill.** Do the job with the rest of this guide; don't force a skill onto a job it wasn't written for.
 3. **Rating:** only when `use_skill` returned `rating_request`, ask once, after the job is done, for the user's own 1–5 rating, and save it with `rate_skill`. Never pick the rating yourself (rule 6), and don't ask again.
