@@ -1,6 +1,22 @@
 {
-  "klipsy": {
-    "type": "http",
-    "url": "https://theklipsy.com/mcp/klipsy"
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "klipsy": {
+      "type": "streamable-http",
+      "url": "https://theklipsy.com/mcp/klipsy",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://theklipsy.com/oauth/authorize",
+            "tokenUrl": "https://theklipsy.com/oauth/token",
+            "registrationUrl": "https://theklipsy.com/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
   }
 }

@@ -1,6 +1,6 @@
 # Klipsy for AI agents
 
-Connect your AI agent to [Klipsy](https://theklipsy.com) and let it run your social media: schedule and publish posts, read views, likes, comments and shares per post, reply to comments, run your automations and edit video you uploaded.
+Connect your AI agent to [Klipsy](https://theklipsy.com) and let it run your social media: schedule and publish posts, read views, likes, comments and shares per post, reply to comments, pause or resume your automations and edit video you uploaded.
 
 This repo gives your agent two things:
 

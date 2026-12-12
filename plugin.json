@@ -1,0 +1,93 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "klipsy",
+  "version": "1.0.0",
+  "description": "Klipsy for AI agents: schedule and publish social posts, read per-post analytics, reply to comments and edit your own video through Klipsy's MCP server.",
+  "author": {
+    "name": "Klipsy",
+    "url": "https://theklipsy.com"
+  },
+  "homepage": "https://theklipsy.com/social-media-mcp-server",
+  "repository": "https://github.com/TheKlipsy/klipsy-agent",
+  "license": "MIT",
+  "keywords": ["klipsy", "social-media", "scheduling", "analytics", "content-calendar", "comments", "video-editing"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Klipsy",
+        "shortDescription": "Plan, post and measure social",
+        "longDescription": "Klipsy runs social media for creators and small teams. With Klipsy connected you can:\n\n- Plan and schedule posts on your Klipsy Content Calendar, with a preview of each post before anything is saved.\n- Publish now to an account you connected in Klipsy: Instagram, TikTok, YouTube, X, Facebook Pages, Threads, LinkedIn personal profiles, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, Discord and Slack.\n- Read views, likes, comments and shares per post, compare posts and rank your templates.\n- Read and reply to comments on your published posts.\n- Edit video you uploaded to Klipsy: trim, split and reorder clips, add captions, a frame and a soundtrack, then render the cut.\n- Review drafts waiting for your approval, and pause or resume your automations.\n\nWho it is for: creators, freelancers and small teams who use Klipsy to run their social accounts.\n\nLimitations: you need a Klipsy account and social accounts connected in Klipsy. Klipsy does not write posts or create images, video or audio through this connection: you provide the text and media. Publishing, replying, approving and deleting act on your live accounts, so you are asked to confirm before they run. LinkedIn is personal profiles only, without metrics. Bluesky and Mastodon have no view counts. Video editing depends on your Klipsy plan.",
+        "developerName": "Klipsy",
+        "category": "Productivity",
+        "websiteURL": "https://theklipsy.com",
+        "supportURL": "https://theklipsy.com/about#company",
+        "privacyPolicyURL": "https://theklipsy.com/privacy",
+        "termsOfServiceURL": "https://theklipsy.com/terms",
+        "defaultPrompt": [
+          "Which of my posts got the most views last week, and on which platform?",
+          "Schedule this caption on my Content Calendar for Friday at 9:00.",
+          "Show me the newest comments on my latest YouTube video."
+        ],
+        "brandColor": "#FF5233",
+        "brandColorDark": "#FF5233",
+        "composerIcon": "./assets/klipsy.svg",
+        "logo": "./assets/klipsy.svg"
+      },
+      "review": {
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Overview of how a project performed over the last 30 days.",
+              "prompt": "How did my Klipsy project do over the last 30 days?",
+              "tools_triggered": "list_projects, get_project_performance",
+              "expected_behavior": "Lists the user's projects (asks which one if there are several), then reports the 30-day views, likes, comments and shares by platform and the best template. Read-only; nothing is changed."
+            },
+            {
+              "description": "Find the best-performing posts of the past week.",
+              "prompt": "Which of my posts got the most views last week, and on which platform?",
+              "tools_triggered": "list_projects, list_posts",
+              "expected_behavior": "Lists the week's published posts ranked by views, naming each post's platform and its likes, comments and shares. Read-only; nothing is changed."
+            },
+            {
+              "description": "Schedule a text post on the Content Calendar, with a preview first.",
+              "prompt": "Schedule the post 'Our new menu drops this Friday' on my Content Calendar for next Monday at 10:00.",
+              "tools_triggered": "list_projects, list_calendars, get_posting_rules, schedule_post",
+              "expected_behavior": "Asks which calendar to use if there are several, calls schedule_post with confirm false and shows the preview of each post. Only after the user explicitly agrees does it call schedule_post again with confirm true and report the scheduled time."
+            },
+            {
+              "description": "Read the latest comments on a published post.",
+              "prompt": "Show me the newest comments on my latest Instagram post.",
+              "tools_triggered": "list_connected_accounts, list_posts, get_post_comments",
+              "expected_behavior": "Finds the latest published Instagram post and lists its newest comments with author and text. It does not reply or like anything unless the user asks and confirms."
+            },
+            {
+              "description": "List drafts waiting for the user's approval.",
+              "prompt": "What drafts are waiting for my approval?",
+              "tools_triggered": "list_projects, get_pending_review_posts",
+              "expected_behavior": "Lists the drafts waiting for review with their text, accounts and planned time. It does not approve or discard any draft on its own."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Media generation is out of scope: Klipsy creates no images, video or audio, so no Klipsy tool should be called and the assistant should say so.",
+              "prompt": "Generate a picture of a sunset for my next Instagram post."
+            },
+            {
+              "description": "Accounts the user has not connected are out of scope: Klipsy reads only the user's own connected accounts, so no Klipsy tool should be called for another brand's profile.",
+              "prompt": "Show me how many views Nike's Instagram posts got this month."
+            },
+            {
+              "description": "Unrelated request: nothing about social media or Klipsy, so no Klipsy tool should be called.",
+              "prompt": "What will the weather be in Paris tomorrow?"
+            }
+          ]
+        }
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release: schedule and publish posts, per-post analytics, comments, review queue, automation pause and resume, and editing of uploaded video."
+      }
+    }
+  }
+}
