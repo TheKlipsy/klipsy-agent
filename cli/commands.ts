@@ -9,6 +9,10 @@ import { authentication, type AuthOptions } from './auth.ts';
 import { campaign } from './campaign.ts';
 import { clientInfo, connect, type Client, type Fields } from './mcp.ts';
 
+export function exitCode(result: Fields): number {
+  return result.success === false || ['blocked', 'uncertain', 'unconfirmed', 'refused', 'failed', 'duplicate'].includes(String(result.status)) ? 1 : 0;
+}
+
 const help = {
   usage: 'klipsy COMMAND [OPTIONS]',
   commands: [

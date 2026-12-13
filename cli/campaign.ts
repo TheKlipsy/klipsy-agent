@@ -111,11 +111,14 @@ export async function campaign(client: Client, step: Step, input: unknown, { pat
     const results: Fields[] = [];
     if (!selected.length) return { status: 'scheduled', rows: summary() };
     if (step === 'approve' || step === 'resume') assert(state !== initial, 'No saved campaign state');
-    async function calendar(followUpsFor?: string) {
-      const data = await client.call('list_calendars', { project_id, ...(followUpsFor && { follow_ups_for: followUpsFor }) });
+    async function calendar(followUpsFor?: string, dates?: string[]): Promise<Fields> {
+      const data = await client.call('list_calendars', {
+        project_id, ...(followUpsFor && { follow_ups_for: followUpsFor }),
+        ...(dates && client.schema('list_calendars').keys.includes('capacity_dates') && { capacity_dates: dates }),
+      });
       const target = records(data.calendars, 'calendars').find(item => item.calendar_id === calendar_id);
       assert(target, 'Calendar not found in selected project');
-      return target;
+      return { ...target, daily_caps: data.daily_caps, daily_usage: data.daily_usage };
     }
     async function reconcile() {
       const target = await calendar().catch(() => null);
@@ -157,7 +160,7 @@ export async function campaign(client: Client, step: Step, input: unknown, { pat
       assert(selected.every(item => receipts.get(item.row)?.status === 'previewed') && approval === digest(state),
         'Approval must match the exact successful previews. Run campaign preview first');
     }
-    const target = await calendar();
+    const target = await calendar(undefined, [...new Set(selected.map(row => row.date))]);
     const rules = await client.call('get_posting_rules', { project_id });
     const usage = await client.call('get_usage');
     const plan = planBatch({ calendar: target, usage, rules, rows: selected }, step === 'approve' ? 1 : 2);

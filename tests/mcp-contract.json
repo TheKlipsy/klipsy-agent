@@ -27,7 +27,7 @@
   "like_comment": {"readOnly":false,"required":["comment_id","post_target_id"],"optional":[]},
   "list_automation_runs": {"readOnly":true,"required":["automation_id"],"optional":[]},
   "list_automations_status": {"readOnly":true,"required":["project_id"],"optional":[]},
-  "list_calendars": {"readOnly":true,"required":["project_id"],"optional":["follow_ups_for"]},
+  "list_calendars": {"readOnly":true,"required":["project_id"],"optional":["capacity_dates","follow_ups_for"]},
   "list_connected_accounts": {"readOnly":true,"required":["project_id"],"optional":[]},
   "list_content_recipes": {"readOnly":true,"required":["project_id"],"optional":[]},
   "list_posts": {"readOnly":true,"required":["project_id"],"optional":["page","per_page","platform","published_from","published_to","search","sort","status"]},

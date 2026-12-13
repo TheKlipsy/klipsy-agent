@@ -26,6 +26,9 @@ export function planBatch(input: unknown, actionsPerRow: 1 | 2 = 2) {
   assert(calendar_id && timezone && isDate(today), 'Select a calendar with its local date and timezone');
   assert(target.publishes === true, 'Calendar is not publishing; resolve with the owner first');
   const accounts = records(target.accounts, 'calendar.accounts');
+  const caps = record(target.daily_caps ?? {}, 'daily_caps');
+  const usageByDay = record(target.daily_usage ?? {}, 'daily_usage');
+  const proposed = new Map<string, number>();
   const planned = records(target.planned_posts, 'planned_posts')
     .filter(item => item.state === 'planned')
     .map(item => ({
@@ -49,9 +52,20 @@ export function planBatch(input: unknown, actionsPerRow: 1 | 2 = 2) {
     const account_ids = strings(row.account_ids, 'account_ids');
     assert(date >= today, `Row ${number}: calendar date is in the past`);
     const minute = slotMinute(date, time);
+    const booked = record(usageByDay[date] ?? {}, 'daily_usage by account');
     for (const id of account_ids) {
       assert(accounts.some(account => account.account_id === id && account.usable === true),
         `Row ${number}: unavailable account on this calendar`);
+      const cap = caps[id];
+      if (cap !== undefined) {
+        const used = booked[id] ?? 0;
+        assert(typeof cap === 'number' && Number.isSafeInteger(cap) && cap >= 0
+          && typeof used === 'number' && Number.isSafeInteger(used) && used >= 0, 'Invalid daily capacity');
+        const key = `${date}:${id}`;
+        const total = (proposed.get(key) ?? used) + 1;
+        proposed.set(key, total);
+        if (total > cap) issues.push(`Row ${number}: daily limit of ${cap} posts for ${id} on ${date}`);
+      }
       for (let offset = 1 - gapMinutes; offset < gapMinutes; offset++) {
         const peer = slots.get(`${id}:${minute + offset}`);
         if (peer) issues.push(`Rows ${peer} and ${number} are less than five minutes apart for ${id}`);

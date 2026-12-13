@@ -4,7 +4,7 @@ import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { campaign as runCampaign } from '../cli/campaign.ts';
-import { run } from '../cli/commands.ts';
+import { exitCode, run } from '../cli/commands.ts';
 import { connect } from '../cli/mcp.ts';
 import { record, records, text } from '../skills/klipsy/scripts/input.ts';
 import contract from './mcp-contract.json' with { type: 'json' };
@@ -82,6 +82,34 @@ function server(override: (name: string, args: Fields) => Fields | undefined = (
   const cli = async (...argv: string[]) => record(await run(argv, { KLIPSY_MCP_KEY: token }, fetcher), 'result');
   return { calls, cli, fetcher, schedules: () => calls.filter(call => call.name === 'schedule_post').map(call => call.args) };
 }
+
+test('direct publication failures and unresolved receipts exit nonzero without replay', async () => {
+  for (const [receipt, expected] of [
+    [{ status: 'unconfirmed' }, 1], [{ status: 'duplicate' }, 1],
+    [{ success: false }, 1], [{ status: 'published', success: true }, 0],
+  ] as const) {
+    const { cli, calls } = server(name => name === 'post_to_threads' ? receipt : undefined);
+    const result = await cli('call', 'post_to_threads', '--args', '{"account_id":"t","text":"First"}', '--confirm');
+    assert.equal(exitCode(result), expected);
+    assert.equal(calls.filter(call => call.name === 'post_to_threads').length, 1);
+  }
+});
+
+test('daily caps combine all proposed rows and live bookings before spending a preview action', async t => {
+  const { args } = files(t, { ...campaign, rows: [
+    campaign.rows[0], { ...campaign.rows[1], date: '2028-01-02', time: '15:00' },
+  ] });
+  for (const used of [0, 1]) {
+    const { cli, schedules, calls } = server(name => name === 'list_calendars' ? {
+      calendars: [calendar], daily_caps: { t: used + 1 }, daily_usage: { '2028-01-02': { t: used } },
+    } : undefined);
+    const result = await cli('campaign', 'preview', ...args);
+    assert.deepEqual(calls[0]?.args.capacity_dates, ['2028-01-02']);
+    assert.equal(result.status, 'blocked');
+    assert.match(String(result.issues), /Row 2: daily limit/);
+    assert.deepEqual(schedules(), []);
+  }
+});
 
 test('growth brief scopes the calendar before live audience reads and reuses the stored evidence', async () => {
   const { cli, calls } = server();
