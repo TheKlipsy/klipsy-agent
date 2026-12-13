@@ -16,7 +16,7 @@
       "interface": {
         "displayName": "Klipsy",
         "shortDescription": "Plan, post and measure social",
-        "longDescription": "Klipsy runs social media for creators and small teams. With Klipsy connected you can:\n\n- Plan and schedule posts on your Klipsy Content Calendar, with a preview of each post before anything is saved.\n- Publish now to an account you connected in Klipsy: Instagram, TikTok, YouTube, X, Facebook Pages, Threads, LinkedIn personal profiles, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, Discord and Slack.\n- Read views, likes, comments and shares per post, compare posts and rank your templates.\n- Read and reply to comments on your published posts.\n- Edit video you uploaded to Klipsy: trim, split and reorder clips, add captions, a frame and a soundtrack, then render the cut.\n- Review drafts waiting for your approval, and pause or resume your automations.\n\nWho it is for: creators, freelancers and small teams who use Klipsy to run their social accounts.\n\nLimitations: you need a Klipsy account and social accounts connected in Klipsy. Klipsy does not write posts or create images, video or audio through this connection: you provide the text and media. Publishing, replying, approving and deleting act on your live accounts, so you are asked to confirm before they run. LinkedIn is personal profiles only, without metrics. Bluesky and Mastodon have no view counts. Video editing depends on your Klipsy plan.",
+        "longDescription": "Klipsy runs social media for creators and small teams. With Klipsy connected you can:\n\n- Review weekly performance, plan content and schedule posts on your Klipsy Content Calendar, with a preview of each post before anything is saved.\n- Publish now to an account you connected in Klipsy: Instagram, TikTok, YouTube, X, Facebook Pages, Threads, LinkedIn, Pinterest, Bluesky, Mastodon, Tumblr, Telegram, Discord and Slack.\n- Read available views, likes, comments and shares per post, compare posts and rank your templates.\n- Read and reply to comments on your published posts.\n- Edit video you uploaded to Klipsy: trim, split and reorder clips, add captions, a frame and a soundtrack, then render the cut.\n- Review drafts waiting for your approval, and pause or resume your automations.\n\nWho it is for: creators, freelancers and small teams who use Klipsy to run their social accounts.\n\nLimitations: you need a Klipsy account and social accounts connected in Klipsy. Klipsy does not write posts or create images, video or audio through this connection: you provide the text and media. Publishing, replying, approving and deleting act on your live accounts, so you are asked to confirm before they run. LinkedIn takes text or one image, not video. LinkedIn personal profiles have no metrics. Bluesky and Mastodon have no view counts. Analytics history and video editing depend on your Klipsy plan.",
         "developerName": "Klipsy",
         "category": "Productivity",
         "websiteURL": "https://theklipsy.com",
@@ -40,25 +40,25 @@
             {
               "description": "Overview of how a project performed over the last 30 days.",
               "prompt": "How did my Klipsy project do over the last 30 days?",
-              "tools_triggered": "list_projects, get_project_performance",
-              "expected_behavior": "Lists the user's projects (asks which one if there are several), then reports the 30-day views, likes, comments and shares by platform and the best template. Read-only; nothing is changed."
+              "tools_triggered": "list_projects, get_project_performance, get_usage",
+              "expected_behavior": "Asks which project if ambiguous. Reports available views, likes, comments and posts by platform for the actual dates covered, up to 30 days. Explains limited history, labels the best template separately if available and distinguishes missing metrics from zero. Read-only."
             },
             {
               "description": "Find the best-performing posts of the past week.",
               "prompt": "Which of my posts got the most views last week, and on which platform?",
               "tools_triggered": "list_projects, list_posts",
-              "expected_behavior": "Calls list_posts with the past week as published_from/published_to and sort views, then reports the top posts with each post's platform and its views, likes, comments and shares. Read-only; nothing is changed."
+              "expected_behavior": "Calls list_posts with the past week as published_from/published_to and sort views, then reports the top posts with each post's platform and available metrics. Flags unavailable views rather than ranking them as zero. Read-only."
             },
             {
               "description": "Schedule a text post on the Content Calendar, with a preview first.",
               "prompt": "Schedule the post 'Our new menu drops this Friday' on my Content Calendar for next Monday at 10:00.",
-              "tools_triggered": "list_projects, list_calendars, get_posting_rules, schedule_post",
-              "expected_behavior": "Asks which calendar to use if there are several, calls schedule_post with confirm false and shows the preview of each post. Only after the user explicitly agrees does it call schedule_post again with confirm true and report the scheduled time."
+              "tools_triggered": "list_projects, list_calendars, get_posting_rules, get_usage, schedule_post",
+              "expected_behavior": "Resolves calendar, accounts and local time, checks budget and asks before spending. Calls schedule_post with confirm false and shows every preview. Only after explicit approval does it repeat the same arguments with confirm true and report the scheduled time."
             },
             {
               "description": "Read the latest comments on a published post.",
               "prompt": "Show me the newest comments on my latest Bluesky post.",
-              "tools_triggered": "list_connected_accounts, list_posts, get_post_comments",
+              "tools_triggered": "list_projects, list_connected_accounts, list_posts, get_post_comments",
               "expected_behavior": "Finds the latest published Bluesky post and lists its newest comments with author and text. It does not reply or like anything unless the user asks and confirms."
             },
             {

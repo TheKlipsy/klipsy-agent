@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.tgz
+*.klipsy-state.json
+*.klipsy-state.json.lock
+*.klipsy-state.json.next

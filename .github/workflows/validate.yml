@@ -16,26 +16,10 @@ jobs:
             jq empty "$f" || { echo "Invalid JSON: $f"; exit 1; }
           done
 
-      - name: Skill copy matches SKILL.md
-        run: diff -u SKILL.md skills/klipsy/SKILL.md
-
-      - name: Every manifest points at the Klipsy MCP server
-        run: |
-          for f in mcp.json .cursor-plugin/mcp.json .claude-plugin/plugin.json gemini-extension.json; do
-            grep -q 'https://theklipsy.com/mcp/klipsy' "$f" || { echo "Missing server URL: $f"; exit 1; }
-          done
-
-      - name: ChatGPT directory listing fits OpenAI's limits
-        run: |
-          jq -e '
-            .extensions["com.openai"] as $o
-            | ($o.interface.displayName | length) <= 30
-            and ($o.interface.shortDescription | length) <= 30
-            and ($o.interface.longDescription | length) <= 4000
-            and ($o.interface.developerName | length) <= 80
-            and ($o.interface.defaultPrompt | length) <= 3
-            and all($o.interface.defaultPrompt[]; length <= 128)
-            and ($o.review.test_cases.positive | length) == 5
-            and ($o.review.test_cases.negative | length) == 3
-          ' plugin.json > /dev/null || { echo "plugin.json is outside OpenAI's listing limits"; exit 1; }
-          test -f assets/klipsy.svg || { echo "Missing logo: assets/klipsy.svg"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check types, skill bundle, client manifests and offline scenarios
+        run: npm run check

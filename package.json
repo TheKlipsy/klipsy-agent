@@ -1,0 +1,41 @@
+{
+  "name": "@klipsy/cli",
+  "version": "1.0.0",
+  "description": "Review, schedule and measure social campaigns using Klipsy's hosted MCP server",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/TheKlipsy/klipsy-agent.git" },
+  "homepage": "https://github.com/TheKlipsy/klipsy-agent#klipsy-cli",
+  "bugs": "https://github.com/TheKlipsy/klipsy-agent/issues",
+  "keywords": ["klipsy", "cli", "mcp", "social-media", "scheduling"],
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "type": "module",
+  "bin": { "klipsy": "dist/cli/klipsy.js" },
+  "files": [
+    "dist/cli/auth.js",
+    "dist/cli/campaign.js",
+    "dist/cli/commands.js",
+    "dist/cli/klipsy.js",
+    "dist/cli/mcp.js",
+    "dist/cli/oauth.js",
+    "dist/skills/klipsy/scripts/analyze-performance.js",
+    "dist/skills/klipsy/scripts/input.js",
+    "dist/skills/klipsy/scripts/parse-calendar.js",
+    "dist/skills/klipsy/scripts/plan-batch.js",
+    "dist/skills/klipsy/scripts/validate-post.js"
+  ],
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tsc --project tsconfig.cli.json",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run check",
+    "build:skill": "node scripts/build-skill.ts --write",
+    "sync:contract": "node scripts/sync-contract.ts",
+    "types": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "check": "npm run types && node scripts/build-skill.ts && node scripts/validate-manifests.ts && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.11",
+    "typescript": "6.0.3"
+  }
+}
