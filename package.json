@@ -1,0 +1,24 @@
+{
+  "name": "@klipsy/cli",
+  "version": "1.0.0",
+  "description": "Review, schedule and measure social campaigns using Klipsy's hosted MCP server",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": { "klipsy": "dist/cli/klipsy.js" },
+  "files": ["dist/cli/*.js", "dist/skills/klipsy/scripts/*.js"],
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tsc --project tsconfig.cli.json",
+    "prepack": "npm run build",
+    "build:skill": "node scripts/build-skill.ts --write",
+    "sync:contract": "node scripts/sync-contract.ts",
+    "types": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "check": "npm run types && node scripts/build-skill.ts && node scripts/validate-manifests.ts && npm test && npm pack --dry-run --silent"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.11",
+    "typescript": "6.0.3"
+  }
+}

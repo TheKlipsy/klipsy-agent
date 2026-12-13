@@ -1,0 +1,7 @@
+## Content strategy
+
+1. Establish the audience, goal, available assets, cadence and target week. Read `get_project_context` for the existing brief and voice; ask only for missing decisions. Use `list_calendars` to see the user's timezone, destinations and existing commitments. For a proposed schedule, obtain posting rules before drafting.
+2. Use the Analytics workflow for the requested period. Compare like platforms and formats. Inspect a strong and a weak example with `get_post_content` before attributing a difference to a hook, topic or format. Use `list_templates_performance` for reusable templates; separate template history from this week's results. With no comparable history, label this a baseline plan, not a proven strategy.
+3. Give a short rationale with evidence, then a seven-day plan (or the requested period). For each day show local date/time, proposed account, goal, format, hook, exact caption, CTA and asset needed. Mark rest days, existing bookings and missing assets. Adapt copy to each audience and platform; don't invent quotes, product claims or files. For repurposing, preserve the source facts and explain what changed per destination.
+4. Propose measurable experiments: what changes, what stays fixed, metric available on that platform and when to review. Treat small samples as hypotheses. End with the unresolved decisions, not a tool call that writes data.
+5. Only if asked to schedule, take the selected items through Scheduling. Agreement with a strategy is not approval to publish.
