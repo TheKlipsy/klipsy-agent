@@ -6,6 +6,10 @@ For example, ask for a week of posts based on questions your audience actually a
 
 ## Quick start
 
+Choose your assistant or the terminal. You don't need both.
+
+### Connect your assistant
+
 1. Sign in to [Klipsy](https://theklipsy.com/) and create or select a project. Connect the social accounts you want to use. For scheduling, add them to a Content Calendar and check its time zone.
 2. In your assistant, add a remote **MCP** server named `Klipsy` with the URL `https://theklipsy.com/mcp/klipsy`. Sign in when prompted. For a plugin or client-specific commands, see [Install](#install). You don't need Node.js or the CLI to use an assistant.
 3. Try this read-only request:
@@ -13,6 +17,21 @@ For example, ask for a week of posts based on questions your audience actually a
    > List my Klipsy projects, connected accounts and calendars. Show the time zone and whether publishing is enabled. Don't change anything.
 
 If you see the expected accounts, you're connected. If a tool is missing, check the selected account, plan and available tools before continuing. Some workflows require the corresponding hosted tools to be available.
+
+### Install from npm
+
+With [Node.js 24+](https://nodejs.org/en/download) and npm, install [**`@klipsy/cli`**](https://www.npmjs.com/package/@klipsy/cli) from any directory. No Git clone is needed.
+
+```bash
+npm install -g @klipsy/cli
+klipsy --version
+klipsy login
+klipsy projects
+```
+
+`klipsy login` opens your browser to sign in to Klipsy. `klipsy projects` lists your projects as JSON without changing anything. Copy a project ID into the [read-only examples](#read-only-commands).
+
+To see the available commands without installing globally or signing in, run `npx @klipsy/cli --help`.
 
 ## What you can ask
 
@@ -38,9 +57,9 @@ Choose the setup that fits how you work:
 | --- | --- |
 | **Hosted MCP server** | Connects an assistant to your Klipsy account. Use the remote URL above; there's no local server to run. |
 | **[Klipsy skill](SKILL.md)** | Gives the assistant step-by-step workflows for planning, approval and recovery. A server-only connection provides the tools but not these instructions. Use a bundled plugin below or install the skill alongside the connection. |
-| **[Klipsy CLI](#klipsy-cli)** | Runs the same hosted tools from a terminal or script. It's optional and doesn't generate captions by itself. |
+| **[Klipsy CLI](#install-from-npm)** | Runs the same hosted tools from a terminal or script. It's optional and doesn't generate captions by itself. |
 
-[Client setup guides](https://theklipsy.com/social-media-mcp-server) · [Terminal installation](#klipsy-cli)
+[Client setup guides](https://theklipsy.com/social-media-mcp-server) · [Terminal installation](#install-from-npm)
 
 ### Claude Code
 
@@ -95,26 +114,21 @@ Any MCP client that speaks streamable HTTP can connect to `https://theklipsy.com
 
 ## Klipsy CLI
 
-### Install from source
+The [npm package](https://www.npmjs.com/package/@klipsy/cli) has no runtime dependencies. See [Install from npm](#install-from-npm) for the quickest setup.
 
-Use **Node.js 24+**, npm and Git. **`@klipsy/cli` is not published on npm yet.** Build and install the package from this repository:
+### Run from source
+
+To try unreleased changes without replacing your installed CLI, use Git, Node.js 24+ and npm:
 
 ```bash
 git clone https://github.com/TheKlipsy/klipsy-agent.git
 cd klipsy-agent
-# Use the preview branch only if the CLI isn't on main yet.
-if [ ! -f cli/klipsy.ts ]; then git switch feat/agent-campaigns; fi
 npm ci --ignore-scripts
-npm pack
-npm install -g ./klipsy-cli-1.0.0.tgz
-klipsy --version
-klipsy login
-klipsy projects
+npm run build
+node dist/cli/klipsy.js --help
 ```
 
-`klipsy projects` prints your projects as JSON. Copy a project ID into the [read-only commands](#read-only-commands) below. If you prefer not to install globally, run `npm run build` after `npm ci --ignore-scripts`, then use `node dist/cli/klipsy.js login` and `node dist/cli/klipsy.js projects`.
-
-The installed CLI has no runtime dependencies. **After the first npm release**, `npm install -g @klipsy/cli` will replace the clone and build steps.
+From the repository root, replace `klipsy` with `node dist/cli/klipsy.js` in the examples below.
 
 ### Sign in and sign out
 

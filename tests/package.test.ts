@@ -10,8 +10,10 @@ test('the public tarball installs offline and runs without the source tree or in
   const prefix = resolve('tests', `.packed-${randomUUID()}`);
   mkdirSync(prefix, { mode: 0o700 });
   t.after(() => rmSync(prefix, { recursive: true, force: true }));
-  function npm(...args: string[]) {
-    return execFileSync('npm', ['--offline', '--silent', '--no-audit', '--no-fund', ...args], { encoding: 'utf8' });
+  function npm(command: 'pack' | 'install', ...args: string[]) {
+    // npm publish --dry-run passes its flag to prepublishOnly. These offline
+    // steps need a real archive and executable inside the temporary prefix.
+    return execFileSync('npm', ['--offline', '--no-dry-run', '--loglevel=error', '--no-audit', '--no-fund', command, ...args], { encoding: 'utf8' });
   }
   const [packed] = JSON.parse(npm('pack', '--json', '--pack-destination', prefix));
   assert.deepEqual(packed.files.map((file: { path: string }) => file.path).sort(),
