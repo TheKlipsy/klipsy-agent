@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { findPackageJSON } from 'node:module';
 import { record, records, strings, text } from '../skills/klipsy/scripts/input.ts';
 
-const endpoint = 'https://theklipsy.com/mcp/klipsy';
+export const endpoint = 'https://theklipsy.com/mcp/klipsy';
 const protocolVersion = '2025-06-18';
 export type Fields = Record<string, unknown>;
 
-export function bearer(env: NodeJS.ProcessEnv): string {
-  const credentials = [env.KLIPSY_MCP_KEY, env.KLIPSY_ACCESS_TOKEN].filter(Boolean);
-  const token = credentials[0];
-  assert(credentials.length === 1 && token && /^[A-Za-z0-9._~+/-]+=*$/.test(token),
-    'Set exactly one of KLIPSY_MCP_KEY or KLIPSY_ACCESS_TOKEN to a valid bearer token');
-  return token;
-}
+const { name, version } = JSON.parse(readFileSync(findPackageJSON('.', import.meta.url)!, 'utf8'));
+export const clientInfo = { name, version };
 
 // A stream may contain notifications before the reply, and stay open after it.
 async function reply(response: Response, id: number): Promise<Fields> {
@@ -56,7 +53,7 @@ export async function connect(token: string, fetcher: typeof fetch) {
         body: JSON.stringify({ jsonrpc: '2.0', method, id, params }),
       });
       assert(response.ok, `Klipsy MCP HTTP ${response.status}${[401, 403].includes(response.status)
-        ? ': check bearer credentials and plan access' : ''}`);
+        ? ': run klipsy login or check your environment token and plan access' : ''}`);
       if (id === undefined) {
         await response.body?.cancel();
         return {};
@@ -74,7 +71,7 @@ export async function connect(token: string, fetcher: typeof fetch) {
     }
   }
 
-  const server = await rpc('initialize', { protocolVersion, capabilities: {}, clientInfo: { name: '@klipsy/cli', version: '1.0.0' } });
+  const server = await rpc('initialize', { protocolVersion, capabilities: {}, clientInfo });
   assert(server.protocolVersion === protocolVersion, 'Unsupported MCP protocol version');
   headers.set('MCP-Protocol-Version', protocolVersion);
   await rpc('notifications/initialized');
@@ -114,7 +111,11 @@ export async function connect(token: string, fetcher: typeof fetch) {
     validate(name, args);
     assert(allowWrite || schema(name).readOnly, `Tool ${name} is not advertised as read-only`);
     const result = await rpc('tools/call', { name, arguments: args });
-    assert(!result.isError, `Klipsy MCP tool failed: ${name}`);
+    if (result.isError) {
+      const reason = records(result.content ?? [], 'MCP error').find(item => item.type === 'text')?.text;
+      const detail = typeof reason === 'string' ? `: ${reason.replaceAll(token, '[REDACTED]').slice(0, 1000)}` : '';
+      throw new Error(`Klipsy MCP tool failed: ${name}${detail}`);
+    }
     if (result.structuredContent != null) return record(result.structuredContent, name);
     const content = records(result.content, 'MCP content').find(item => item.type === 'text');
     const body = text(content?.text, 'MCP text');

@@ -1,6 +1,6 @@
 ---
 name: klipsy
-description: Use Klipsy's MCP tools for social strategy, weekly growth plans, CSV calendars, scheduling threads and first comments, publishing, campaign recovery, draft review, analytics, automations, media search and video highlights.
+description: Plan a week of social content with Klipsy MCP. Turn audience questions, Content DNA, posting windows and reusable videos into platform-specific drafts for visual approval. Also handles publishing, CSV calendars, threads, comments, recovery, analytics, automations and clip conversion.
 homepage: https://theklipsy.com
 ---
 
@@ -16,7 +16,7 @@ Use the connected Klipsy MCP server (`https://theklipsy.com/mcp/klipsy`) for the
 
 ## Hard rules
 
-- **Cost first.** Check `get_usage` before metered calls. Use `quotas[].spent_by`, `remaining` (null = unlimited), reset time and capabilities. Paid plans omit the unlimited MCP action quota. Explain the cost and obtain permission before spending, especially the last unit. On Free budget an action **per call**, including successful `schedule_post` and `approve_posts` previews: reserve room for both preview and confirmation. X posting and X profile reads use X requests; fresh `analyze_video` uses a video edit. Permission to spend is not permission to publish.
+- **Cost first.** Check `get_usage` before metered calls. Use `quotas[].spent_by`, `remaining` (null = unlimited), reset time and capabilities. Paid plans omit the unlimited MCP action quota. Explain the cost and obtain permission before spending, especially the last unit. On Free budget an action **per call**, including successful `schedule_post` and `approve_posts` previews: reserve room for both preview and confirmation. X posting and X profile reads use X requests. Fresh `analyze_video` and `repurpose_video` analysis uses one video edit per started 15 minutes. Show the quoted message and wait for approval before confirming. Permission to spend is not permission to publish.
 - **Preview first.** `schedule_post` and `approve_posts`: call with `confirm: false`, show each successful preview, account, content, options and timing, then wait for explicit approval of those exact items. Only then resend the identical arguments with `confirm: true`. Changes invalidate approval; preview again. Cancellation stops outstanding work.
 - **Ask before live actions.** `post_to_*`, `update_post`, `reply_to_comment`, `like_comment` and `retry_post_target` act immediately. Show the exact action and destination; wait for an explicit yes. No guessed calendars, accounts, TikTok choices, music consent or overdue-post decisions. For any TikTok action follow Publishing first.
 - **Never repeat an uncertain write.** Stop on error, timeout or `unconfirmed`. For a publish check `get_post_target_detail` with the returned `post_target_id`, or reconcile with `list_posts` if missing. For scheduling check `list_calendars`. Follow Troubleshooting; uncertainty is not failure.
@@ -26,13 +26,13 @@ Use the connected Klipsy MCP server (`https://theklipsy.com/mcp/klipsy`) for the
 
 Read the matching sections before acting. Combine them for multi-step requests.
 
-- [Content strategy](references/content-strategy.md) — plan a week, propose experiments or repurpose a post. Use Analytics for evidence.
+- [Content strategy](references/content-strategy.md) — one prompt to a private week of drafts, audience questions, platform captions, campaign simulation and content resurrection. Use Analytics for evidence.
 - [Analytics](references/analytics.md) — overview, weekly report, recurring growth plans, rankings, comparisons or template analysis.
 - [Scheduling](references/scheduling.md) — CSV import, calendars, single or batch scheduling, first comments, native threads, editing, moving, deleting or resuming. Use Publishing for every destination.
 - [Publishing](references/publishing.md) — preflight, media, platform choices, TikTok consent or immediate posting.
 - [Community management](references/community-management.md) — read, reply, like or review drafts.
 - [Troubleshooting](references/troubleshooting.md) — campaign recovery, matching missing platform IDs, failed targets, retries, pauses or limits.
-- [Video editing](references/video-editing.md) — search and reuse media, repurpose long videos into shorts, open a session, analyze, edit, pause or render.
+- [Video editing](references/video-editing.md) — search and reuse media, fit video to a destination, score moments, repurpose into shorts, analyze, edit, pause or render.
 
 Optional commands run offline with Node.js 24+ relative to this skill file. Pass only user-authorized data via stdin, never interpolate it into shell commands or upload it elsewhere. No local execution available? Follow the same workflow using the MCP results directly. A local check never replaces an MCP preview or permission.
 

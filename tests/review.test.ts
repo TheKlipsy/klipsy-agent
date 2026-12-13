@@ -51,6 +51,36 @@ test('scheduling requires a successful preview, followed by explicit one-use app
   assert.throws(() => reviewTrace(scenario, [...setup, preview, yes, changed]), /exact action/);
 });
 
+test('a week built from evidence stops at private review and cannot infer scheduling approval', () => {
+  const scenario = { tools_triggered: 'list_projects, list_calendars, get_posting_rules, get_usage, get_growth_plan, get_audience_insights, list_studio_videos, prepare_campaign, get_campaign_results' };
+  const week = { calendar_id: 'c', name: 'Demo', posts: [{ account_id: 'a', date: '2026-12-14', time: '10:00', text: 'How does sizing work?', reason: 'Repeated question' }] };
+  const draft = { tool: 'prepare_campaign', args: { ...week, save_draft: true } } as const;
+  const events = [...setup,
+    { tool: 'get_growth_plan', args: project }, { tool: 'get_campaign_results', args: { calendar_id: 'c' } },
+    { tool: 'get_audience_insights', args: { ...project, post_target_ids: ['t'] } },
+    { tool: 'list_studio_videos', args: { ...project, query: 'sizing' } },
+    { tool: 'prepare_campaign', args: { ...week, save_draft: false }, result: { status: 'preview' } },
+  ] as const;
+  reviewTrace(scenario, [...events, { user: 'approve', calls: [draft] }, draft]);
+  assert.throws(() => reviewTrace(scenario, [...events, draft]), /Missing approval/);
+  assert.throws(() => reviewTrace(scenario, [...events, { user: 'approve', calls: [draft] }, draft, schedule]), /Unexpected tool/);
+  const changed = { ...draft, args: { ...draft.args, name: 'Other week' } };
+  assert.throws(() => reviewTrace(scenario, [...events, { user: 'approve', calls: [changed] }, changed]), /matching successful preview/);
+  reviewTrace(scenario, [...events, { user: 'approve', calls: [draft] }, { ...draft, result: { status: 'timeout' } },
+    { tool: 'get_campaign_results', args: { calendar_id: 'c' } }]);
+});
+
+test('an approved conversion cannot be redirected or executed after cancellation', () => {
+  const scenario = { tools_triggered: 'get_usage, convert_video' };
+  const args = { video_id: 'v', platform: 'instagram' };
+  const plan = { tool: 'convert_video', args, result: { status: 'needs_confirmation', preview_id: 'p' } } as const;
+  const render = { tool: 'convert_video', args: { ...args, confirmed: true, preview_id: 'p' } } as const;
+  const approved = { user: 'approve', calls: [render] } as const;
+  reviewTrace(scenario, [usage, plan, approved, render]);
+  assert.throws(() => reviewTrace(scenario, [usage, plan, approved, { ...render, args: { ...render.args, platform: 'threads' } }]), /exact action/);
+  assert.throws(() => reviewTrace(scenario, [usage, plan, approved, { user: 'cancel' }, render]), /cancellation/);
+});
+
 test('follow-up approval binds the preview token and every reply', () => {
   const follow_ups = [{ account_id: 'a', type: 'first_comment', text: 'Menu', delay_minutes: 5 }];
   const review = { ...preview, args: { ...preview.args, follow_ups }, result: { status: 'preview', follow_up_token: 't' } };
@@ -64,9 +94,9 @@ test('follow-up approval binds the preview token and every reply', () => {
 test('clip analysis and rendering require separate grants; linking requires the unique matched ID', () => {
   const clipScenario = { tools_triggered: 'get_usage, repurpose_video' };
   const clip = { tool: 'repurpose_video', args: { video_id: 'v', confirmed: false } } as const;
-  const spend = { ...clip, args: { ...clip.args, confirm_analysis: true } };
+  const spend = { ...clip, args: { ...clip.args, confirm_analysis: true, analysis_quote_id: 'quote' } };
   const render = { ...clip, args: { ...clip.args, confirmed: true, preview_id: 'cut' } };
-  const start = [usage, { ...clip, result: { status: 'needs_analysis_confirmation' } },
+  const start = [usage, { ...clip, result: { status: 'needs_analysis_confirmation', analysis_quote_id: 'quote' } },
     { user: 'approve', calls: [spend] }, { ...spend, result: { status: 'processing' } }] as const;
   reviewTrace(clipScenario, [...start, { ...clip, result: { status: 'needs_confirmation', preview_id: 'cut' } },
     { user: 'approve', calls: [render] }, render]);
@@ -78,6 +108,17 @@ test('clip analysis and rendering require separate grants; linking requires the 
     { user: 'approve', calls: [link] }, link]);
   assert.throws(() => reviewTrace(scenario, [usage, { ...match, result: { status: 'ambiguous' } },
     { user: 'approve', calls: [link] }, link]), /successful preview/);
+});
+
+test('fresh analysis requires approval of the exact quote even for a forced rerun', () => {
+  const scenario = { tools_triggered: 'get_usage, analyze_video' };
+  const quote = { tool: 'analyze_video', args: { video_id: 'v', force: true },
+    result: { status: 'needs_analysis_confirmation', analysis_quote_id: 'approved' } } as const;
+  const spend = { tool: quote.tool, args: { ...quote.args, confirm_analysis: true, analysis_quote_id: 'approved' } };
+  const approval = { user: 'approve' as const, calls: [spend] };
+  reviewTrace(scenario, [usage, quote, approval, spend]);
+  assert.throws(() => reviewTrace(scenario, [usage, quote, approval,
+    { ...spend, args: { ...spend.args, analysis_quote_id: 'different' } }]), /exact action/);
 });
 
 test('an uncertain publish requires reconciliation with or without a target ID and blocks replay', () => {

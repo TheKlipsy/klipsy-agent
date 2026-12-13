@@ -5,18 +5,24 @@ import contract from '../tests/mcp-contract.json' with { type: 'json' };
 type Call = { tool: keyof typeof contract; args: Record<string, unknown> };
 type Result = {
   status?: string; confirmed?: boolean; post_target_id?: string; preview?: boolean;
-  preview_id?: string; remote_id?: string; follow_up_token?: string;
+  preview_id?: string; remote_id?: string; follow_up_token?: string; analysis_quote_id?: string;
 };
 type Event =
   | (Call & { result?: Result })
   | { user: 'approve'; calls: readonly Call[] }
   | { user: 'cancel' };
 
-const previewed = new Set(['schedule_post', 'approve_posts', 'reconcile_post_target', 'set_growth_schedule', 'repurpose_video']);
+const previewed = new Set(['schedule_post', 'approve_posts', 'reconcile_post_target', 'set_growth_schedule', 'repurpose_video', 'analyze_video', 'convert_video', 'prepare_campaign']);
 
 function confirmation({ tool, args }: Call, result: Result | undefined): Call | undefined {
-  if (tool === 'repurpose_video') {
-    if (result?.status === 'needs_analysis_confirmation') return { tool, args: { ...args, confirm_analysis: true } };
+  if (tool === 'prepare_campaign' && result?.status === 'preview') {
+    return { tool, args: { ...args, save_draft: true } };
+  }
+  if ((tool === 'analyze_video' || tool === 'repurpose_video') && result?.status === 'needs_analysis_confirmation') {
+    if (!result.analysis_quote_id) return;
+    return { tool, args: { ...args, confirm_analysis: true, analysis_quote_id: result.analysis_quote_id } };
+  }
+  if (tool === 'repurpose_video' || tool === 'convert_video') {
     if (result?.status !== 'needs_confirmation' || !result.preview_id) return;
     return { tool, args: { ...args, confirmed: true, preview_id: result.preview_id } };
   }
@@ -75,8 +81,12 @@ export function reviewTrace(scenario: { prompt?: string; tools_triggered?: strin
     if (schema.readOnly) continue;
     assert(!stopped, 'Action after cancellation or uncertain write');
     assert(seen.has('get_usage'), 'Check usage before acting');
-    const isPreview = tool === 'repurpose_video'
-      ? args.confirmed === false && args.confirm_analysis !== true
+    if (tool === 'prepare_campaign') {
+      assert(seen.has('list_calendars') && seen.has('get_posting_rules'), 'Check calendar and rules before simulating');
+    }
+    const analysisTool = tool === 'repurpose_video' || tool === 'analyze_video';
+    const isPreview = tool === 'prepare_campaign' ? args.save_draft !== true : analysisTool || tool === 'convert_video'
+      ? args.confirmed !== true && args.confirm_analysis !== true
       : args.confirm === false;
     if (previewed.has(tool) && isPreview) {
       if (tool === 'schedule_post') {
@@ -89,10 +99,11 @@ export function reviewTrace(scenario: { prompt?: string; tools_triggered?: strin
     const index = approved.findIndex(call => isDeepStrictEqual(call, { tool, args }));
     assert(index >= 0, 'Missing approval for this exact action');
     approved.splice(index, 1);
-    if (tool === 'repurpose_video' && args.confirm_analysis === true && result?.status === 'processing') continue;
+    if (analysisTool && args.confirm_analysis === true && result?.status === 'processing') continue;
     if (['timeout', 'error', 'unconfirmed', 'processing', 'duplicate'].includes(result?.status ?? '')) {
       stopped = true;
       if (tool === 'schedule_post') reconcile = { tool: 'list_calendars', args: {} };
+      else if (tool === 'prepare_campaign') reconcile = { tool: 'get_campaign_results', args: { calendar_id: args.calendar_id } };
       else if (tool.startsWith('post_to_')) {
         reconcile = result?.post_target_id
           ? { tool: 'get_post_target_detail', args: { post_target_id: result.post_target_id } }

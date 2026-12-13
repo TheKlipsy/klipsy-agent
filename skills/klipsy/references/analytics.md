@@ -8,6 +8,11 @@
 
 ### Growth plans
 
+- Read the plan's `evidence` first. `content_dna` describes measured traits against comparable account posts; `performance_learning` contrasts recent and older posts. Cite metric, median, baseline, sample sizes and examples. Confidence describes sample size, not significance or causality. Do not infer voice or tone from a counter; use the brief and representative posts.
+- Convert `posting_windows` from the supplied timezone into the calendar's timezone **for that date**, accounting for daylight saving. Check existing commitments and platform limits. With no usable window offer a baseline slot, not a best time.
+- For content resurrection, inspect `resurrection` candidates, source posts and distribution gaps. Verify the source is still accurate, check `list_posts` for separate reposts, and confirm asset availability before adapting it. A missing target on that post doesn't prove nobody has posted the same material elsewhere.
+- For each previous test, `get_campaign_results` with `calendar_id` returns the latest outcomes and recent campaign IDs; pass `campaign_id` for another. Match the exact account, variant and target. Compare the same metric at comparable observed ages near 48 hours. Exclude changed, ambiguous, missing, immature and unobserved outcomes; never turn null into zero. Recommend the next variation and include the hypothesis and variant labels in the next draft week.
+
 1. For a weekly experiment or recurring strategy, read `get_growth_plan` for the project. Check `enabled`, the UTC boundaries, days measured per channel and the prior saved plans. Weekly changes are activity, not attribution. Compare last week's hypotheses to comparable posts of equal age; if the test never ran or coverage is incomplete, say so.
 2. Propose the two variants, audience, timing, one success measure and review date. Use the actual project brief and winning examples. A plan is not a calendar entry or permission to post.
 3. Only on request, preview `set_growth_schedule` with `project_id`, `enabled` and `confirm: false`. Explain that plans are saved on Mondays at 01:15 UTC for review in `get_growth_plan`, not emailed or published. Wait for a yes before resending with `confirm: true`; verify `enabled`. If unavailable, offer an on-demand report only.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { campaign as runCampaign } from '../cli/campaign.ts';
 import { run } from '../cli/commands.ts';
@@ -66,6 +67,7 @@ function server(override: (name: string, args: Fields) => Fields | undefined = (
     const { name, arguments: args } = params;
     calls.push({ name, args });
     const result = override(name, args);
+    if (result?.isError) return rpc(result);
     if (result) return rpc({ structuredContent: result });
     if (name === 'get_usage') return rpc({ structuredContent: usage() });
     if (name === 'list_calendars') return rpc({ structuredContent: { calendars: [calendar] } });
@@ -81,9 +83,55 @@ function server(override: (name: string, args: Fields) => Fields | undefined = (
   return { calls, cli, fetcher, schedules: () => calls.filter(call => call.name === 'schedule_post').map(call => call.args) };
 }
 
+test('growth brief scopes the calendar before live audience reads and reuses the stored evidence', async () => {
+  const { cli, calls } = server();
+  const args = ['growth', 'brief', '--project-id', 'p', '--calendar-id', 'c'];
+  assert.equal((await cli(...args)).audience, null);
+  assert.deepEqual(calls.map(call => call.name), ['list_calendars', 'get_usage', 'get_posting_rules', 'get_project_context', 'get_growth_plan', 'get_campaign_results']);
+  await assert.rejects(cli(...args.slice(0, -1), 'another', '--targets', 'x'), /calendar in this project/);
+  assert(!calls.some(call => call.name === 'get_audience_insights'));
+  await cli(...args, '--targets', 'first,second');
+  assert.deepEqual(calls.at(-1), { name: 'get_audience_insights', args: { project_id: 'p', post_target_ids: ['first', 'second'] } });
+});
+
+test('growth simulation never schedules and a file cannot opt itself into saving', async t => {
+  const { cli, calls } = server();
+  const input = { calendar_id: 'c', name: 'First week', posts: [{ account_id: 't', text: 'Our launch' }] };
+  const { file } = files(t, input);
+  await cli('growth', 'simulate', '--file', file);
+  await cli('growth', 'save', '--file', file);
+  assert.deepEqual(calls, [false, true].map(save_draft => ({ name: 'prepare_campaign', args: { ...input, save_draft } })));
+  writeFileSync(file, JSON.stringify({ ...input, save_draft: true }));
+  await assert.rejects(cli('growth', 'simulate', '--file', file), /growth save/);
+  await assert.rejects(cli('call', 'prepare_campaign', '--file', file, '--confirm'), /reviewed/);
+  assert.equal(calls.length, 2);
+});
+
+test('a refused video analysis explains the shortfall without retrying or echoing the bearer', async () => {
+  const { cli, calls } = server(name => name === 'repurpose_video'
+    ? { isError: true, content: [{ type: 'text', text: `Analysis requires 3 video edits. Nothing was spent. ${token}` }] }
+    : undefined);
+  await assert.rejects(cli('repurpose', '--video-id', 'v'), /requires 3 video edits\. Nothing was spent\. \[REDACTED\]$/);
+  assert.deepEqual(calls.map(call => call.name), ['get_usage', 'repurpose_video']);
+});
+
+test('destination conversion needs explicit approval and the exact preview ID', async () => {
+  const { cli, calls } = server();
+  const args = ['convert', '--video-id', 'v', '--platform', 'instagram'];
+  await cli(...args);
+  await assert.rejects(cli(...args, '--confirm'), /preview-id/);
+  await assert.rejects(cli('call', 'convert_video', '--confirm'), /reviewed/);
+  await cli(...args, '--confirm', '--preview-id', 'preview');
+  assert.deepEqual(calls.filter(row => row.name === 'convert_video').map(row => row.args), [
+    { video_id: 'v', platform: 'instagram', confirmed: false },
+    { video_id: 'v', platform: 'instagram', confirmed: true, preview_id: 'preview' },
+  ]);
+});
+
 test('discovers paginated live schemas, initializes a session, reads SSE text and limits arbitrary writes', async () => {
   const { cli, calls } = server();
-  await assert.rejects(run(['projects'], {}, async () => assert.fail('No auth means no HTTP')), /KLIPSY_MCP_KEY/);
+  await assert.rejects(run(['projects'], { HOME: resolve('tests', randomUUID()) },
+    async () => assert.fail('No auth means no HTTP')), /klipsy login/);
   await cli('projects');
   await cli('accounts', '--project-id', 'p');
   const args = ['--args', '{"nested":{"key":true}}'];
@@ -308,15 +356,31 @@ test('video analysis and render approval are distinct and cannot be smuggled in 
   const cmd = ['repurpose', '--video-id', 'v'];
   await assert.rejects(cli(...cmd, '--args', '{"confirmed":true}'), /dedicated/);
   await assert.rejects(cli(...cmd, '--args', '{"confirm_analysis":true}'), /dedicated/);
+  await assert.rejects(cli(...cmd, '--args', '{"analysis_quote_id":"quote"}'), /dedicated/);
+  await assert.rejects(cli(...cmd, '--confirm-analysis'), /--analysis-quote-id/);
+  await assert.rejects(cli(...cmd, '--analysis-quote-id', 'quote'), /--confirm-analysis/);
   await assert.rejects(cli(...cmd, '--args', '{"duration_seconds":10}'), /duration_seconds/);
   await assert.rejects(cli(...cmd, '--confirm-analysis', '--confirm', '--preview-id', 'preview'), /separately/);
   await assert.rejects(cli(...cmd, '--confirm'), /--preview-id/);
   await cli(...cmd, '--args', '{"count":2}');
-  await cli(...cmd, '--args', '{"count":2}', '--confirm-analysis');
+  await cli(...cmd, '--args', '{"count":2}', '--confirm-analysis', '--analysis-quote-id', 'quote');
   await cli(...cmd, '--args', '{"count":2}', '--confirm', '--preview-id', 'preview');
   assert.deepEqual(calls.filter(call => call.name === 'repurpose_video').map(call => call.args), [
     { video_id: 'v', count: 2, confirmed: false },
-    { video_id: 'v', count: 2, confirmed: false, confirm_analysis: true },
+    { video_id: 'v', count: 2, confirmed: false, confirm_analysis: true, analysis_quote_id: 'quote' },
     { video_id: 'v', count: 2, confirmed: true, preview_id: 'preview' },
+  ]);
+});
+
+test('analyze_video previews by default and confirms only with the quoted ID', async () => {
+  const { cli, calls } = server();
+  const cmd = ['call', 'analyze_video', '--args'];
+  await assert.rejects(cli(...cmd, '{"video_id":"v","confirm_analysis":true}'), /--confirm/);
+  await assert.rejects(cli(...cmd, '{"video_id":"v"}', '--confirm'), /analysis_quote_id/);
+  await cli(...cmd, '{"video_id":"v"}');
+  await cli(...cmd, '{"video_id":"v","analysis_quote_id":"quote"}', '--confirm');
+  assert.deepEqual(calls.filter(call => call.name === 'analyze_video').map(call => call.args), [
+    { video_id: 'v', confirm_analysis: false },
+    { video_id: 'v', confirm_analysis: true, analysis_quote_id: 'quote' },
   ]);
 });

@@ -57,16 +57,22 @@ Any MCP client that speaks streamable HTTP can connect to `https://theklipsy.com
 
 ## Klipsy CLI
 
-Build and install a local tarball from this checkout. The CLI has no runtime dependencies. These steps don't publish anything to npm.
+Use **Node.js 24+**. Once `@klipsy/cli` is published on npm, install it globally or run individual commands with `npx @klipsy/cli`:
 
 ```bash
-npm ci --ignore-scripts
-npm pack
-npm install -g ./klipsy-cli-1.0.0.tgz
-klipsy --help
+npm install -g @klipsy/cli
+klipsy login
+klipsy projects
 ```
 
-For remote commands inject **one** secret into the process environment: `KLIPSY_MCP_KEY` (Settings → MCP, paid plans) **or** `KLIPSY_ACCESS_TOKEN` (an existing Klipsy OAuth access token). Use a secret manager, not command arguments, campaign files or source control. The CLI doesn't log in to an agent on your behalf, read its credential cache, refresh tokens or save credentials. It only connects to `https://theklipsy.com/mcp/klipsy`.
+**From this checkout**, including before the first public release, use `npm ci --ignore-scripts`, `npm pack`, then `npm install -g ./klipsy-cli-1.0.0.tgz`. The installed CLI has no runtime dependencies. No publish step is needed.
+
+`klipsy login` opens your browser. Sign in to Klipsy and approve **Klipsy CLI**. Free accounts can sign in too. No key, client secret or developer setup is required. If the browser doesn't open, use `klipsy login --no-browser` and follow the link printed to stderr **on the same computer**. The CLI registers a public OAuth client with Klipsy and uses PKCE with a temporary `127.0.0.1` callback. It never reads another agent's credentials.
+
+- `klipsy auth status` reports the local credential source and OAuth expiry without contacting Klipsy or showing tokens.
+- Login stores access and refresh tokens in `~/.klipsy/credentials.json` (plaintext; directory `0700`, file `0600` on POSIX). Keep it private. Remote commands automatically refresh expiring access tokens. Sign in again if access is revoked or the refresh token expires (currently 30 days).
+- `klipsy logout` removes the local login only. To revoke access server-side, **Settings → MCP → Disconnect all assistants** disconnects all your assistants, not just the CLI.
+- **For CI or headless hosts**, inject exactly one of `KLIPSY_MCP_KEY` (Settings → MCP, paid plans) or `KLIPSY_ACCESS_TOKEN` (an existing Klipsy OAuth access token) through a secret manager. It overrides local login and is never saved, refreshed or removed by the CLI. Unset it before browser login. Never put tokens in command arguments, campaign files or source control.
 
 Commands return JSON on stdout. Invalid requests emit JSON on stderr; blocked, refused and uncertain outcomes also exit nonzero. Supply `--file -` for stdin. Replace the example IDs with values returned by Klipsy.
 
@@ -82,7 +88,34 @@ klipsy call list_posts --args '{"project_id":"PROJECT","status":"published"}'
 
 `--end` is the last **completed reporting day**, inclusive. Weekly analytics compares two seven-day windows of daily changes; incomplete or unsupported counters are `null`. `tools` returns the authenticated server's live schemas. `call TOOL --args JSON` (or `--file FILE`) checks the argument names against them. Try `klipsy call get_growth_plan --args '{"project_id":"PROJECT"}'` for a read-only plan.
 
-`call set_growth_schedule` and `call reconcile_post_target` default to `confirm: false`. Review the preview before passing `--confirm`; reconciliation also needs a verified `remote_id`. Other tools not advertised as read-only require `--confirm` **in addition to** any tool-specific fields. A call may spend allowance or publish immediately and never retries. Don't automate `--confirm`. `schedule_post`, `repurpose_video` and `approve_posts` are excluded from raw calls; use the dedicated commands below or an MCP client for draft review.
+`call set_growth_schedule` and `call reconcile_post_target` default to `confirm: false`. Review the preview before passing `--confirm`; reconciliation also needs a verified `remote_id`. `call analyze_video` quotes fresh analysis before charging; it can return cached results or resume a failed analysis without another edit. Other tools not advertised as read-only require `--confirm` **in addition to** any tool-specific fields. A call may spend allowance or publish immediately. The CLI never retries a request automatically. Don't automate `--confirm`. `schedule_post`, `repurpose_video` and `approve_posts` are excluded from raw calls; use the dedicated commands below or an MCP client for draft review.
+
+### One prompt to a week of drafts
+
+Ask your connected assistant: “Prepare next week from my audience questions and past results. Find answers in my videos, write a different caption for each destination and save the week for my review. Don't publish.”
+
+The [strategy workflow](skills/klipsy/references/content-strategy.md) uses your assistant for writing, not a background Klipsy generation subscription. The optional Monday schedule saves evidence; writing requires an active or scheduled assistant. CLI clients can gather the brief and hand back the assistant's drafts:
+
+```bash
+klipsy growth brief --project-id PROJECT --calendar-id CALENDAR
+# Optional: add --targets TARGET1,TARGET2 for one live comment page per target (up to five).
+klipsy growth simulate --file drafts.json
+# Only when asked to save a private review:
+klipsy growth save --file drafts.json
+klipsy growth results --calendar-id CALENDAR --campaign-id CAMPAIGN
+```
+
+`drafts.json` is different from a scheduling batch. It contains `calendar_id`, `name` and `posts` (up to 28 over seven local dates). For example:
+
+```json
+{"calendar_id":"CALENDAR","name":"Sizing questions","posts":[
+  {"account_id":"ACCOUNT","date":"2027-01-04","time":"10:00","text":"Between sizes? Which fit do you prefer?","reason":"Baseline question","experiment":"Opening style","variant":"Question"}
+]}
+```
+
+Use a future date and real account. Optional `studio_video_id` references a finished video; `options` holds destination choices. In **Content Calendar → Review assistant campaigns**, inspect the video and rationale, edit captions and times, then approve individual rows or all ready posts. Nothing is scheduled by `growth save`. Check results near 48 hours; missing metrics aren't zero. Don't also import the same week into the scheduling workflow.
+
+`klipsy convert --video-id VIDEO --platform instagram` previews a fitted MP4. Review the storage estimate and destination, then only after approval repeat with `--confirm --preview-id PREVIEW`. Reuse the returned render when ready. Conversion does not spend analysis edits or publish.
 
 ### Import, review and schedule
 
@@ -127,11 +160,15 @@ After an uncertain write, inspect the calendar with the owner. **Only after veri
 
 ```bash
 klipsy repurpose --video-id VIDEO --args '{"count":2,"duration_seconds":30}'
+# Only after approval of a new analysis:
+klipsy repurpose --video-id VIDEO --args '{"count":2,"duration_seconds":30}' --confirm-analysis --analysis-quote-id QUOTE
 # Only after approval of the proposed clips:
 klipsy repurpose --video-id VIDEO --args '{"count":2,"duration_seconds":30}' --confirm --preview-id PREVIEW
 ```
 
-This requires MCP video editing. On `needs_analysis_confirmation`, ask before spending **one video edit**. Only with permission, repeat the preview with `--confirm-analysis`. This is separate from rendering approval. If `processing`, wait `retry_after_seconds` and request the same preview again without either confirmation flag. At `needs_confirmation`, review the suggested clips before passing the returned `preview_id` and unchanged options with `--confirm`. Queued renders are not publications. Inspect each `rendered_video_id` using `klipsy call get_generation_status --args '{"kind":"studio_video","generation_id":"ID"}'`. Don't retry an uncertain request blindly.
+This requires MCP video editing. On `needs_analysis_confirmation`, show the quoted duration, cost and remaining allowance and wait for approval. A fresh analysis uses one video edit per started 15 minutes of source footage. We recommend 15 minutes or less for one edit. A 42-minute upload uses three edits, even for multiple clips. Use the returned `analysis_quote_id` only for the approved quote. For `klipsy call analyze_video`, request the quote without `--confirm`, then add its `analysis_quote_id` to the same arguments and pass `--confirm` after approval.
+
+If `processing`, wait `retry_after_seconds` and request the same preview again without any confirmation fields or `force`. At `needs_confirmation`, review the suggested clips before passing the returned `preview_id` and unchanged options with `--confirm`. Queued renders are not publications. Inspect each `rendered_video_id` using `klipsy call get_generation_status --args '{"kind":"studio_video","generation_id":"ID"}'`. Don't retry an uncertain request blindly.
 
 ## Plans
 
@@ -170,7 +207,9 @@ node skills/klipsy/scripts/klipsy.ts report 2026-12-12 < performance.json
 
 Edit [`skills/klipsy/SKILL.md`](skills/klipsy/SKILL.md) and its adjacent `references/` files. `npm run build:skill` bundles them into the standalone root skill for Gemini and single-file clients. Keep both forms in the release.
 
-Run `npm ci` and `npm run check` for strict types, packaging, client manifests, offline examples and simulated tool calls. These checks don't run a model or use a live account. When the server changes, pipe the complete unpaginated `{ "tools": [...] }` listing for a non-admin user with Studio uploads into `npm run sync:contract` and review the diff. The snapshot stores only names, argument lists and read-only hints.
+Run `npm ci` and `npm run check` for strict types, client manifests, offline examples, simulated OAuth and tool calls, and an offline install of the actual npm tarball. These checks don't run a model or use a live account. When the server changes, pipe the complete unpaginated `{ "tools": [...] }` listing for a non-admin user with Studio uploads into `npm run sync:contract` and review the diff. The snapshot stores only names, argument lists and read-only hints.
+
+To prepare a CLI release, confirm npm publishing rights for `@klipsy/cli` and an unused version. Run the checks above, then `npm pack` and inspect the contents. The package targets public access on npm; publishing is a separate maintainer action, never part of the checks.
 
 ## License
 
